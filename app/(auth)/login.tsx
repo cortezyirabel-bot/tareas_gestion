@@ -60,7 +60,7 @@ const Login = () => {
 
             <View style={styles.footer}>
                 <Text style={styles.footerText}>¿No tienes una cuenta? </Text>
-                <TouchableOpacity onPress={() => router.push('/register')}>
+                <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
                     <Text style={styles.link}>Regístrate aquí</Text>
                 </TouchableOpacity>
             </View>

@@ -5,20 +5,26 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 import { useEffect, useState } from 'react';
 import { initializeApp } from 'firebase/app';
-import { getAuth, onAuthStateChanged, User } from 'firebase/auth';
+import { getAuth, initializeAuth, onAuthStateChanged, User, getReactNativePersistence } from 'firebase/auth';
 import { getFirestore, doc, getDoc } from 'firebase/firestore';
+import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
 import firebaseConfig from '../firebaseConfig'; // Adjust path if necessary
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+const auth = initializeAuth(app, {
+  persistence: getReactNativePersistence(ReactNativeAsyncStorage)
+});
+
 const db = getFirestore(app);
 
 export const unstable_settings = {
   // Ensure that reloading on `/modal` keeps a back button present.
-  initialRouteName: '(tabs)',
+  initialRouteName: '(auth)/login',
 };
 
 function RootLayoutNav() {
@@ -41,43 +47,47 @@ function RootLayoutNav() {
   useEffect(() => {
     if (initializing) return;
 
-    const inAuthGroup = (segments as string[]).includes('login') || (segments as string[]).includes('register');
+    const inAuthGroup = segments[0] === '(auth)';
 
-    if (user && !inAuthGroup) {
-      // User is signed in and not in the auth group
-      // Fetch user role and redirect
+    if (user) {
+      // Usuario ha iniciado sesión.
       const userDocRef = doc(db, "users", user.uid);
       getDoc(userDocRef).then((docSnap) => {
+        let role = 'user'; // Rol por defecto
         if (docSnap.exists()) {
-          const userData = docSnap.data();
-          if (userData.role === 'admin') {
-            router.replace('/adminHome');
-          } else {
-            router.replace('/userHome');
-          }
+          role = docSnap.data().role || 'user';
         } else {
-          // Handle case where user document doesn't exist
-          console.log("No such document!");
-          router.replace('/login'); // Or some error page
+          console.warn("El documento del usuario no existe en Firestore, se asume rol 'user'.");
+        }
+
+        // Redirigir según el rol
+        if (role === 'admin') {
+          router.replace('/adminHome');
+        } else {
+          router.replace('/userHome');
         }
       });
-    } else if (user && inAuthGroup) {
-        // If the user is logged in but still in login/register, send them away
-        router.replace('/userHome');
-
-    } else if (!user && !inAuthGroup) {
-      // User is not signed in and not in the auth group
-      router.replace('/login');
+    } else {
+      // Usuario no ha iniciado sesión.
+      // Si no está ya en el grupo de autenticación, redirigirlo a login.
+      if (!inAuthGroup) {
+        router.replace('/(auth)/login');
+      }
     }
-  }, [user, segments, initializing]);
+  }, [user, initializing, segments]);
+
+  // Muestra una pantalla de carga mientras se verifica la sesión
+  if (initializing) {
+    return <ThemedView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}><ThemedText>Cargando...</ThemedText></ThemedView>;
+  }
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        {/* Las pantallas de autenticación no necesitan cabecera */}
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        {/* Las siguientes pantallas son parte del stack principal */}
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-        <Stack.Screen name="register" options={{ headerShown: false }} />
         <Stack.Screen name="adminHome" options={{ headerShown: false }} />
         <Stack.Screen name="userHome" options={{ headerShown: false }} />
       </Stack>

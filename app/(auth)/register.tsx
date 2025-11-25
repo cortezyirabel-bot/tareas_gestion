@@ -40,7 +40,7 @@ const Register = () => {
         })
         .then(() => {
             Alert.alert('✅ ¡Registro Exitoso!', 'Tu cuenta ha sido creada. Ahora puedes iniciar sesión.');
-            router.replace('/login');
+            router.replace('/(auth)/login');
         })
         .catch((error) => {
              Alert.alert("❌ Error de Base de Datos", "Hubo un problema al guardar tus datos.");
@@ -72,7 +72,7 @@ const Register = () => {
 
             <View style={styles.footer}>
                 <Text style={styles.footerText}>¿Ya tienes una cuenta? </Text>
-                <TouchableOpacity onPress={() => router.push('/login')}>
+                <TouchableOpacity onPress={() => router.push('/(auth)/login')}>
                     <Text style={styles.link}>Inicia Sesión</Text>
                 </TouchableOpacity>
             </View>
